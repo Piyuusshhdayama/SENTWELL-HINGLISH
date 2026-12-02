@@ -11,7 +11,7 @@ SENTWELL-HINGLISH - DATASET AUDIT
     sheet 'Sheet2': 20 rows x 6 cols -> ['post_id', 'annotation_id', 'emotional_phrase', 'annoted_emotion', 'phrase_translation', 'notes']
     sheet 'Data Annotation': 58 rows x 7 cols -> ['Annotation ID', 'Comment', 'Theme', 'Sentiment', 'Emotion', 'Intent', 'Annotation / Explanation']
 - synthetic_data.xlsx
-    sheet 'Sheet1': 20 rows x 7 cols -> ['synthetic_id', 'text', 'sentiment', 'emotion', 'theme', 'intent', 'data_origin']
+    sheet 'Sheet1': 64 rows x 7 cols -> ['synthetic_id', 'text', 'sentiment', 'emotion', 'theme', 'intent', 'data_origin']
 
 2. Genuine human-labelled comments (Data Annotation sheet)
 - Rows in sheet: 58   Rows usable after validation: 58
@@ -29,7 +29,7 @@ SENTWELL-HINGLISH - DATASET AUDIT
 - Words per comment: min=9, median=13, max=19
 
 4. Synthetic demonstration data
-- Rows: 20  Labels: ['Negative']
+- Rows: 64  Labels: ['Negative', 'Neutral', 'Positive']
 - Origin marker present on every row: True
 - Sentences appearing in BOTH genuine and synthetic data: 0  (must be 0)
 

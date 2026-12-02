@@ -29,17 +29,35 @@ Confusion matrix (rows=actual, columns=predicted; order Positive, Neutral):
 Interpretation
 The held-out set contains only 15 records. The model predicted every held-out record as one class, so accuracy mostly reflects the majority class and is NOT evidence of reliable classification.
 
+Repeated stratified cross-validation, genuine data only (5-fold x 5 repeats = 25 folds)
+- Accuracy: 0.7997 +/- 0.0472
+- Macro F1: 0.4572 +/- 0.0730
+- Pooled recall: Positive=0.9830, Neutral=0.0182
+
 Synthetic demonstration data
-- Generated examples: 20
-- Label: Negative only
-- Used only by the interactive three-class demonstration; excluded from the evaluation above.
+- Generated examples: 64  {'Negative': 36, 'Neutral': 14, 'Positive': 14}
+- Negative, Neutral and Positive examples in several writing styles (so style cannot signal 'Negative').
+- Used only by the interactive three-class demonstration; excluded from every genuine evaluation above.
+
+Does adding synthetic examples hurt genuine comments? (train = genuine-train + all synthetic; test = genuine held-out only)
+- Accuracy on genuine comments: 0.6788 +/- 0.0998
+- Macro F1 (Positive/Neutral): 0.4352 +/- 0.0916
+- Genuine comments wrongly predicted Negative: 14.1%
 
 Demo model behaviour on example sentences (illustration only, NOT accuracy)
-- Demo training mix: {'Positive': 47, 'Negative': 20, 'Neutral': 11}
-- "Aaj mera exam bahut achha gaya, I am feeling happy." -> Negative (Negative=0.40, Neutral=0.23, Positive=0.37)  [LOW CONFIDENCE]
-- "Yaar exams ka bahut pressure hai, I am feeling stressed." -> Negative (Negative=0.47, Neutral=0.26, Positive=0.27)  [LOW CONFIDENCE]
-- "Kal college mein practical examination hai." -> Negative (Negative=0.44, Neutral=0.22, Positive=0.34)  [LOW CONFIDENCE]
-- "Bhai scene samajh nahi aa raha yaar." -> Negative (Negative=0.47, Neutral=0.20, Positive=0.33)  [LOW CONFIDENCE]
-- "Mujhe assignment submit karna hai but I am not ready." -> Positive (Negative=0.32, Neutral=0.29, Positive=0.39)  [LOW CONFIDENCE]
+- Demo training mix: {'Positive': 61, 'Negative': 36, 'Neutral': 25}
+- "Aaj mera exam bahut achha gaya, I am feeling happy." -> Positive (Negative=0.24, Neutral=0.17, Positive=0.59)
+- "Yaar exams ka bahut pressure hai, I am feeling stressed." -> Negative (Negative=0.67, Neutral=0.15, Positive=0.18)
+- "Kal college mein practical examination hai." -> Neutral (Negative=0.38, Neutral=0.46, Positive=0.16)  [shown to the user as: Uncertain]
+- "Bhai scene samajh nahi aa raha yaar." -> Negative (Negative=0.64, Neutral=0.07, Positive=0.28)
+- "Mujhe assignment submit karna hai but I am not ready." -> Positive (Negative=0.20, Neutral=0.36, Positive=0.44)  [shown to the user as: Uncertain]
+- "Aaj lab mein naya experiment kiya, maza aaya." -> Positive (Negative=0.11, Neutral=0.33, Positive=0.56)
+- "Library kal band rahegi." -> Neutral (Negative=0.12, Neutral=0.63, Positive=0.25)
+- "Mera result bahut kharab aaya, I feel very low." -> Negative (Negative=0.59, Neutral=0.09, Positive=0.32)
 
-These outputs show uncertainty, not correctness. No genuine Negative data exists to verify them.
+These outputs are illustrations, not accuracy. No genuine Negative data exists to verify them.
+
+Crisis-language check (runs before the model; keyword based)
+- "mujhe lagta hai main mar jaunga" -> support message shown, model skipped
+- "I want to end my life" -> support message shown, model skipped
+- "Yaar exams ka bahut pressure hai" -> no crisis wording found

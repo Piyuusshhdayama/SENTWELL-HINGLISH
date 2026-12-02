@@ -8,9 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.preprocessing import clean_text
 from src.sentiment import (load_real_annotations, load_synthetic, evaluate_original_data,
-                           train_demo_model, make_pipeline, predict_with_confidence)
+                           train_demo_model, make_pipeline, predict_with_confidence,
+                           cross_validate_original, cross_validate_demo)
 from src.emotion import NearestEmotionHint
 from src.support_messages import supportive_message
+from src.safety import detect_crisis, crisis_message, HELPLINES
 
 class SentwellTests(unittest.TestCase):
     @classmethod
@@ -23,9 +25,10 @@ class SentwellTests(unittest.TestCase):
         self.assertEqual(self.real["sentiment"].value_counts().to_dict(), {"Positive": 47, "Neutral": 11})
 
     def test_synthetic_data_is_separate(self):
-        self.assertEqual(len(self.synthetic), 20)
+        self.assertEqual(len(self.synthetic), 64)
         self.assertTrue(self.synthetic["data_origin"].str.contains("SYNTHETIC").all())
-        self.assertEqual(set(self.synthetic["sentiment"]), {"Negative"})
+        self.assertEqual(self.synthetic["sentiment"].value_counts().to_dict(),
+                         {"Negative": 36, "Neutral": 14, "Positive": 14})
 
     def test_preprocessing_preserves_negation(self):
         cleaned = clean_text("I am NOT happy yaar!")
@@ -99,10 +102,10 @@ class SentwellTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_real_annotations(path)
 
-    def test_synthetic_loader_rejects_non_negative_rows(self):
+    def test_synthetic_loader_rejects_unknown_labels(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "syn.xlsx"
-            pd.DataFrame({"text": ["good day"], "sentiment": ["Positive"], "emotion": ["Joy"],
+            pd.DataFrame({"text": ["good day"], "sentiment": ["Mixed"], "emotion": ["Joy"],
                           "data_origin": ["SYNTHETIC"]}).to_excel(path, index=False)
             with self.assertRaises(ValueError):
                 load_synthetic(path)
@@ -150,7 +153,7 @@ class SentwellTests(unittest.TestCase):
     def test_demo_model_training_mix(self):
         model, combined = train_demo_model(self.real, self.synthetic)
         self.assertEqual(combined["sentiment"].value_counts().to_dict(),
-                         {"Positive": 47, "Neutral": 11, "Negative": 20})
+                         {"Positive": 61, "Neutral": 25, "Negative": 36})
         self.assertEqual(sorted(model.classes_), ["Negative", "Neutral", "Positive"])
 
     def test_demo_prediction_is_a_valid_label(self):
@@ -173,6 +176,7 @@ class SentwellTests(unittest.TestCase):
         pipe = make_pipeline()
         self.assertEqual(pipe.named_steps["tfidf"].ngram_range, (1, 2))
         self.assertEqual(pipe.named_steps["classifier"].class_weight, "balanced")
+        self.assertEqual(pipe.named_steps["classifier"].C, 10.0)
 
     # ---------- emotion hint ----------
     def test_emotion_exact_comment_matches_itself(self):
@@ -202,11 +206,94 @@ class SentwellTests(unittest.TestCase):
         self.assertNotIn("depress", msg)
         self.assertIn("estimate", msg)
 
+    # ---------- uncertain display ----------
+    def test_display_label_is_uncertain_when_low_confidence(self):
+        model, _ = train_demo_model(self.real, self.synthetic)
+        r = predict_with_confidence(model, "zzzqqq xxyyzz")
+        self.assertEqual(r["display_label"], "Uncertain")
+        r = predict_with_confidence(model, "Kal college mein practical hai")
+        expected = "Uncertain" if r["low_confidence"] else r["label"]
+        self.assertEqual(r["display_label"], expected)
+
+    def test_display_label_is_real_label_when_confident(self):
+        model, _ = train_demo_model(self.real, self.synthetic)
+        r = predict_with_confidence(model, "Yaar exams ka bahut pressure hai, I am feeling stressed.")
+        self.assertFalse(r["low_confidence"])
+        self.assertEqual(r["display_label"], r["label"])
+
+    def test_happy_sentence_is_not_called_negative(self):
+        # Regression: the first demo model called this Negative because of writing-style shortcuts.
+        model, _ = train_demo_model(self.real, self.synthetic)
+        r = predict_with_confidence(model, "Aaj mera exam bahut achha gaya, I am feeling happy.")
+        self.assertNotEqual(r["label"], "Negative")
+
+    def test_supportive_message_for_uncertain(self):
+        msg = supportive_message("Uncertain", "x").lower()
+        self.assertIn("not showing a label", msg)
+
+    # ---------- cross-validation ----------
+    def test_cross_validation_on_original_data(self):
+        cv = cross_validate_original(self.real)
+        self.assertEqual(cv["n_folds"], 25)
+        self.assertTrue(0.0 <= cv["accuracy_mean"] <= 1.0)
+        self.assertEqual(set(cv["recall"]), {"Positive", "Neutral"})
+
+    def test_cross_validation_is_reproducible(self):
+        self.assertEqual(cross_validate_original(self.real), cross_validate_original(self.real))
+
+    def test_demo_cross_validation_tests_only_genuine_comments(self):
+        cv = cross_validate_demo(self.real, self.synthetic)
+        self.assertTrue(0.0 <= cv["predicted_negative_rate"] <= 1.0)
+        self.assertEqual(cv["n_folds"], 25)
+
+    # ---------- crisis-language safety check ----------
+    def test_crisis_detected_in_english(self):
+        for t in ("I want to die", "i feel suicidal", "thinking about self-harm", "I want to END MY LIFE"):
+            self.assertTrue(detect_crisis(t), t)
+
+    def test_crisis_detected_in_hinglish(self):
+        for t in ("Mujhe lagta hai main mar jaunga", "ab jeene ka mann nahi karta", "main khudkushi ke baare mein soch raha hoon",
+                  "Sab khatam kar lunga"):
+            self.assertTrue(detect_crisis(t), t)
+
+    def test_crisis_detected_in_devanagari(self):
+        for t in ("मैं आत्महत्या के बारे में सोच रहा हूँ", "मुझे जीने का मन नहीं है", "मैं मरना चाहता हूँ"):
+            self.assertTrue(detect_crisis(t), t)
+
+    def test_crisis_not_triggered_by_normal_student_text(self):
+        for t in ("Yaar exams ka bahut pressure hai", "Aaj mera exam bahut achha gaya", "Kal practical hai",
+                  "Mujhe assignment submit karna hai", "I am so tired of this deadline", ""):
+            self.assertFalse(detect_crisis(t), t)
+
+    def test_crisis_not_triggered_by_any_genuine_or_synthetic_text(self):
+        for t in list(self.real["text"]) + list(self.synthetic["text"]):
+            self.assertFalse(detect_crisis(t), t)
+
+    def test_crisis_detection_handles_none_and_curly_apostrophes(self):
+        self.assertFalse(detect_crisis(None))
+        self.assertTrue(detect_crisis("I don\u2019t want to live like this"))
+
+    def test_crisis_message_lists_verified_helpline(self):
+        msg = crisis_message()
+        self.assertIn("14416", msg)
+        self.assertIn("112", msg)
+        self.assertTrue(any("14416" in number for _, number in HELPLINES))
+
     # ---------- project files ----------
     def test_app_file_is_valid_python_and_has_no_deprecated_argument(self):
         source = (ROOT / "app.py").read_text(encoding="utf-8")
         ast.parse(source)
         self.assertNotIn("use_container_width", source)
+
+    def test_app_says_hosted_not_local(self):
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertNotIn("local Streamlit application", source)
+        self.assertNotIn("run locally", source)
+        self.assertIn("public demo", source)
+
+    def test_app_runs_safety_check_before_model(self):
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertLess(source.index("detect_crisis(text)"), source.index("predict_with_confidence(model, text)"))
 
     def test_light_boxes_set_dark_text_for_dark_theme(self):
         # Regression test: light cards used to show white-on-white text in Streamlit's dark theme.

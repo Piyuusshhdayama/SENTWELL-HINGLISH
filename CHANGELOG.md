@@ -2,6 +2,39 @@
 
 Format: what changed, why, and what it did **not** change.
 
+## Hosted-demo hardening session
+
+### Added
+- `src/safety.py` — transparent crisis-language keyword check (English, Hinglish, Devanagari). Runs **before** the model; on a
+  match the app shows Tele-MANAS (14416 / 1-800-891-4416, verified against Government of India pages) and 112 instead of a label.
+- "Uncertain" headline when top-class confidence is below 50% or no input word is known (`display_label` in `predict_with_confidence`).
+- `cross_validate_original()` and `cross_validate_demo()` — repeated stratified 5-fold x 5; the second measures what the synthetic
+  data does to **genuine** comments. Shown in the app and in `reports/evaluation_results.txt`.
+- `DEPLOYMENT.md`; 16 new tests (39 -> 55).
+
+### Changed
+- **Synthetic data 20 -> 64 rows** (36 Negative, 14 Neutral, 14 Positive, mixed writing styles). Reason: the first demo model called
+  "...I am feeling happy" Negative because every synthetic Negative sentence was first-person emotional text (style shortcut).
+  The loader now accepts the three valid labels; every row must still be marked SYNTHETIC. The original 20 rows are kept.
+- `LogisticRegression(C=10)` (was default 1). Reason: default regularisation made every probability about 0.4. Genuine-data
+  cross-validation is identical before and after.
+- `app.py`: hosted wording (no more "run locally"); input in `st.form`; result kept in `st.session_state`; cache key includes file
+  modification time so replaced Excel files retrain; friendly error messages with details only in logs; fixed-order bar chart;
+  evaluation caption computed from the run instead of hard-coded; Sheet2 record count read from the file.
+
+### Measured side effects (reported, not hidden)
+- Demo model on held-out genuine comments: accuracy ~0.68 (was 0.80 without synthetic data); ~14% of genuine Positive/Neutral
+  comments are called Negative. Genuine-only model: unchanged (accuracy 0.80, Neutral recall ~0.02 in cross-validation).
+
+### Deliberately NOT changed
+- Original Excel files, genuine labels, evaluation split and `random_state`.
+- Genuine labels look inconsistent (Stress/Frustration/Disappointment emotions labelled Positive or Neutral). Left as-is pending the
+  author's decision.
+
+### Known limitations of this session's testing
+- Streamlit could not be installed in the build sandbox, so `app.py` was run against a stand-in `streamlit` module for empty, normal,
+  happy, gibberish, Devanagari, English-crisis, Hindi-crisis and no-submit inputs (no exceptions). Please open the real app once after deploying.
+
 ## Final continuation session
 
 ### Added
