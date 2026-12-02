@@ -14,13 +14,12 @@ built with Python, pandas, scikit-learn (TF-IDF + Logistic Regression) and Strea
 ## Project structure
 
 ```text
-sentwell_app/
+SENTWELL-HINGLISH/
 ├── app.py                      # Streamlit web interface
 ├── requirements.txt            # Python packages needed
 ├── README.md                   # this file
 ├── CHANGELOG.md                # what was changed and why
 ├── DEPLOYMENT.md               # how to deploy and update on Streamlit Cloud
-├── VIVA_PREPARATION.md         # 25 viva questions with simple answers
 ├── data/
 │   ├── dataannotation.xlsx         # primary genuine data (3 sheets)
 │   ├── synthetic_data.xlsx         # 64 generated examples, all 3 classes (demo only)
@@ -93,7 +92,7 @@ On macOS/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, then th
 - `annotated.xlsx` and `Notes_Column_Completed.xlsx` are kept exactly as supplied and are not merged into training.
 - **No original dataset has been modified.** A test (`test_original_datasets_are_not_modified`) checks the row counts.
 
-### Source-file discrepancy (mention this in your viva if asked)
+### Source-file notes
 
 The project report describes a 61-record scraping workbook and an identical copy inside the annotation workbook. In the
 supplied files, `dataannotation.xlsx` does contain a 61-row `Sheet1`, but `Notes_Column_Completed.xlsx` has a different

@@ -2,11 +2,11 @@
 
 ## Repository layout (important)
 `app.py`, `requirements.txt`, `src/` (with `__init__.py`) and `data/` must be at the **root of the GitHub repo**
-(or set "Main file path" to `sentwell_app/app.py` in the app settings if you keep the `sentwell_app/` folder).
+(if the code is in a subfolder, set "Main file path" to that subfolder's `app.py` in the app settings).
 File names are case-sensitive on the server: `dataannotation.xlsx`, `synthetic_data.xlsx`.
 
 ## Updating an app that is already deployed
-1. Replace the changed files in your local copy of the repo (this zip replaces `app.py`, `src/`, `data/synthetic_data.xlsx`,
+1. Replace the changed files in your local copy of the repo (the update replaces `app.py`, `src/`, `data/synthetic_data.xlsx`,
    `tests/`, `scripts/`, `reports/` and the docs).
 2. Commit and push:
    ```
