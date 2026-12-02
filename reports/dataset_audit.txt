@@ -1,0 +1,39 @@
+SENTWELL-HINGLISH - DATASET AUDIT
+========================================
+
+1. Workbooks supplied
+- Notes_Column_Completed.xlsx
+    sheet 'Sheet1': 60 rows x 10 cols -> ['Comment url', 'Unipe id', 'Source', 'Content Type', 'Exact text', 'Post date', 'Theme', 'Hinglish', 'Relevance score', 'Note']
+- annotated.xlsx
+    sheet 'Sheet1': 59 rows x 6 cols -> ['annotation_id', 'post_id', 'emotional_phrase (Aditya Avadan)', 'annotated_emotion', 'phrase_translation', 'Inter-annotator Agreement Check']
+- dataannotation.xlsx
+    sheet 'Sheet1': 61 rows x 11 cols -> ['post_id', 'subreddit', 'content_type', 'raw_text', 'post_date', 'wellbing_theme', 'hinglish_present', 'relevance_score', 'url_permalink', 'curator_id', 'notes']
+    sheet 'Sheet2': 20 rows x 6 cols -> ['post_id', 'annotation_id', 'emotional_phrase', 'annoted_emotion', 'phrase_translation', 'notes']
+    sheet 'Data Annotation': 58 rows x 7 cols -> ['Annotation ID', 'Comment', 'Theme', 'Sentiment', 'Emotion', 'Intent', 'Annotation / Explanation']
+- synthetic_data.xlsx
+    sheet 'Sheet1': 20 rows x 7 cols -> ['synthetic_id', 'text', 'sentiment', 'emotion', 'theme', 'intent', 'data_origin']
+
+2. Genuine human-labelled comments (Data Annotation sheet)
+- Rows in sheet: 58   Rows usable after validation: 58
+- Positive: 47
+- Neutral: 11
+- Negative: 0
+- Emotion counts: Confidence=11, Motivation=8, Concern=7, Reassurance=6, Relief=5, Stress=5, Hope=3, Pressure=2, Frustration=2, Excitement=2, Anxiety=2, Disappointment=2, Awkwardness=1, Career Anxiety=1, Confusion=1
+
+3. Data-quality checks
+- Missing Comment values: 0
+- Missing Sentiment values: 0
+- Missing Emotion values: 0
+- Duplicate comments: 0
+- Unexpected sentiment labels: none
+- Words per comment: min=9, median=13, max=19
+
+4. Synthetic demonstration data
+- Rows: 20  Labels: ['Negative']
+- Origin marker present on every row: True
+- Sentences appearing in BOTH genuine and synthetic data: 0  (must be 0)
+
+5. Findings
+- WARNING: there are no genuine Negative comments, so Negative can't be evaluated honestly.
+- Class imbalance: Positive:Neutral = 47:11
+- annotated.xlsx and Notes_Column_Completed.xlsx are kept as supplied; they are not used for training.
